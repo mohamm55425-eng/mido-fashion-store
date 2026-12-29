@@ -10,6 +10,11 @@ import {
   Search,
   Sparkles,
   FolderTree,
+  FileSpreadsheet,
+  Download,
+  FileUp,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import type {
   AdminProductFull,
@@ -23,6 +28,13 @@ import { extractErrorMessage, formatEGP } from '../../lib/format';
 import { invalidateCatalogCache } from '../../lib/catalogCache';
 import { uploadImageViaFunction } from '../../lib/imageCompress';
 import { getProductVisual, TRENDY_IMAGES, TRENDY_PRESET_LIST } from '../../lib/trendyAssets';
+import {
+  downloadCatalogTemplate,
+  exportCatalogBackup,
+  parseCatalogExcelFile,
+  type CatalogExcelPayloadRow,
+  type ParsedCatalogExcelResult,
+} from '../../lib/excelCatalog';
 
 interface ProductsViewProps {
   session: AdminSession;
@@ -87,6 +99,10 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [form, setForm] = useState<ProductFormState>(createEmptyForm());
+
+  // Excel import/export state
+  const [excelBusy, setExcelBusy] = useState<'template' | 'export' | 'parse' | 'import' | null>(null);
+  const [excelPreview, setExcelPreview] = useState<{ fileName: string; parsed: ParsedCatalogExcelResult } | null>(null);
 
   const loadData = async (q = search, cid = catFilter) => {
     setLoading(true);
@@ -315,6 +331,101 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     }
   };
 
+  const handleDownloadTemplate = async () => {
+    setExcelBusy('template');
+    try {
+      await downloadCatalogTemplate();
+      onToast('success', 'تم تنزيل قالب شيت الإكسيل (يشمل ورقة التعليمات ومثال جاهز).');
+    } catch (err) {
+      onToast('error', extractErrorMessage(err));
+    } finally {
+      setExcelBusy(null);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    setExcelBusy('export');
+    try {
+      const rows = await callRpc<CatalogExcelPayloadRow[]>('admin_export_catalog_rows', {
+        p_token: session.token,
+      });
+      await exportCatalogBackup(Array.isArray(rows) ? rows : []);
+      onToast('success', `تم تصدير شيت الإكسيل بنجاح (${Array.isArray(rows) ? rows.length : 0} صف).`);
+    } catch (err) {
+      const msg = extractErrorMessage(err);
+      if (msg.includes('انتهت صلاحية الجلسة') || msg.includes('غير مصرح')) {
+        onSessionExpired();
+        return;
+      }
+      onToast('error', msg);
+    } finally {
+      setExcelBusy(null);
+    }
+  };
+
+  const handlePickExcelFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setExcelBusy('parse');
+    try {
+      const parsed = await parseCatalogExcelFile(file);
+      setExcelPreview({ fileName: file.name, parsed });
+    } catch (err) {
+      onToast('error', `تعذر قراءة ملف الإكسيل: ${extractErrorMessage(err)}`);
+    } finally {
+      setExcelBusy(null);
+    }
+  };
+
+  const handleConfirmExcelImport = async () => {
+    if (!excelPreview || excelPreview.parsed.errors.length > 0 || excelPreview.parsed.rows.length === 0) return;
+    setExcelBusy('import');
+    try {
+      const res = await callRpc<{
+        ok: boolean;
+        rows_processed?: number;
+        created_products?: number;
+        updated_products?: number;
+        created_categories?: number;
+        errors?: { row: number; error: string }[];
+      }>('admin_import_catalog_rows', {
+        p_token: session.token,
+        p_rows: excelPreview.parsed.rows,
+      });
+
+      if (!res?.ok) {
+        setExcelPreview({
+          fileName: excelPreview.fileName,
+          parsed: {
+            rows: excelPreview.parsed.rows,
+            errors: res?.errors ?? [{ row: 0, error: 'تعذر استيراد الملف.' }],
+          },
+        });
+        onToast('error', 'يوجد أخطاء في صفوف الملف. راجع القائمة قبل الاستيراد.');
+        return;
+      }
+
+      invalidateCatalogCache();
+      onCatalogChanged();
+      setExcelPreview(null);
+      onToast(
+        'success',
+        `تم الاستيراد بنجاح: ${res.created_products ?? 0} منتج جديد، ${res.updated_products ?? 0} تم تحديثه، ${res.created_categories ?? 0} قسم جديد.`,
+      );
+      await loadData();
+    } catch (err) {
+      const msg = extractErrorMessage(err);
+      if (msg.includes('انتهت صلاحية الجلسة') || msg.includes('غير مصرح')) {
+        onSessionExpired();
+        return;
+      }
+      onToast('error', msg);
+    } finally {
+      setExcelBusy(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
@@ -347,6 +458,55 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           {applyingDemo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-[#FFC83D]" />}
           <span>تطبيق الصور الترند في القاعدة</span>
         </button>
+      </div>
+
+      {/* Excel Import / Export / Template Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+            <FileSpreadsheet className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-sm font-extrabold text-[#14162B]">شيت الإكسيل (إضافة وتعديل وتنزيل المنتجات)</div>
+            <div className="text-xs text-[#4A4F66]">
+              نزّل القالب لمعرفة طريقة الكتابة، أو ارفع شيت الإكسيل لإضافة/تحديث المنتجات دفعة واحدة، أو نزّل نسخة احتياطية كاملة.
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={excelBusy !== null}
+            onClick={handleDownloadTemplate}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60 cursor-pointer"
+          >
+            {excelBusy === 'template' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            <span>تحميل قالب الإكسيل</span>
+          </button>
+
+          <label className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer">
+            {excelBusy === 'parse' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
+            <span>رفع شيت إكسيل</span>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              className="hidden"
+              disabled={excelBusy !== null}
+              onChange={handlePickExcelFile}
+            />
+          </label>
+
+          <button
+            type="button"
+            disabled={excelBusy !== null}
+            onClick={handleExportExcel}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#14162B] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60 cursor-pointer"
+          >
+            {excelBusy === 'export' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            <span>تصدير المنتجات Excel</span>
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -759,6 +919,118 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Excel Import Preview Modal */}
+      {excelPreview && (
+        <div
+          className="fixed inset-0 z-[85] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-5"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => e.target === e.currentTarget && excelBusy !== 'import' && setExcelPreview(null)}
+        >
+          <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white text-[#14162B] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-black/8 px-5 py-4">
+              <div>
+                <h3 className="text-lg font-extrabold">معاينة ملف الإكسيل</h3>
+                <p className="text-xs text-[#5C6178]" dir="ltr">{excelPreview.fileName}</p>
+              </div>
+              <button
+                type="button"
+                disabled={excelBusy === 'import'}
+                onClick={() => setExcelPreview(null)}
+                aria-label="إغلاق"
+                className="rounded-xl p-2 text-[#5C6178] hover:bg-black/5 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+              {excelPreview.parsed.errors.length > 0 ? (
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-red-800">
+                    <AlertCircle className="h-5 w-5 shrink-0" />
+                    <span>توجد {excelPreview.parsed.errors.length} ملاحظة/خطأ في الملف. يرجى تصحيحها قبل الاستيراد:</span>
+                  </div>
+                  <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-red-700 pr-2">
+                    {excelPreview.parsed.errors.map((err, i) => (
+                      <li key={i}>
+                        {err.row > 0 ? `صف ${err.row}: ` : ''}
+                        {err.error}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-bold text-emerald-800">
+                  <CheckCircle2 className="h-5 w-5 shrink-0" />
+                  <span>
+                    الملف سليم وجاهز للاستيراد ({excelPreview.parsed.rows.length} صف منتجات/مقاسات).
+                  </span>
+                </div>
+              )}
+
+              {excelPreview.parsed.rows.length > 0 && (
+                <div className="overflow-x-auto rounded-2xl border border-black/10">
+                  <table className="w-full min-w-[540px] text-xs">
+                    <thead>
+                      <tr className="bg-[#FAF8F5] text-right text-[#5C6178]">
+                        <th className="px-3 py-2">الكود</th>
+                        <th className="px-3 py-2">المنتج</th>
+                        <th className="px-3 py-2">القسم</th>
+                        <th className="px-3 py-2">المقاس / اللون</th>
+                        <th className="px-3 py-2">السعر</th>
+                        <th className="px-3 py-2">المخزون</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/6">
+                      {excelPreview.parsed.rows.slice(0, 15).map((r, i) => (
+                        <tr key={i}>
+                          <td className="px-3 py-2 font-mono" dir="ltr">{r.code || 'تلقائي'}</td>
+                          <td className="px-3 py-2 font-bold">{r.name}</td>
+                          <td className="px-3 py-2">{r.category || '-'}</td>
+                          <td className="px-3 py-2">{r.size} / {r.color}</td>
+                          <td className="px-3 py-2 tabular-nums">{formatEGP(r.price_after)}</td>
+                          <td className="px-3 py-2 tabular-nums">{r.stock}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {excelPreview.parsed.rows.length > 15 && (
+                    <div className="bg-[#FAF8F5] px-3 py-2 text-center text-[11px] font-semibold text-[#5C6178]">
+                      + {excelPreview.parsed.rows.length - 15} صفوف إضافية
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-black/8 px-5 py-4">
+              <button
+                type="button"
+                disabled={excelBusy === 'import'}
+                onClick={() => setExcelPreview(null)}
+                className="rounded-xl border border-black/15 px-4 py-2.5 text-sm font-bold text-[#5C6178] cursor-pointer"
+              >
+                إغلاق
+              </button>
+              <button
+                type="button"
+                disabled={
+                  excelBusy === 'import' ||
+                  excelPreview.parsed.errors.length > 0 ||
+                  excelPreview.parsed.rows.length === 0
+                }
+                onClick={handleConfirmExcelImport}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+              >
+                {excelBusy === 'import' && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>تأكيد واستيراد في قاعدة البيانات</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

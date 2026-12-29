@@ -10,6 +10,7 @@ import {
   ShoppingBag,
   Bell,
   Truck,
+  CreditCard,
   Users,
   BarChart3,
   Star,
@@ -17,7 +18,6 @@ import {
   LogOut,
   Menu,
   X,
-  AlertTriangle,
   ArrowRight,
   Loader2,
 } from 'lucide-react';
@@ -28,6 +28,8 @@ import { BrandLogo } from './BrandLogo';
 import { SettingsView, type SettingsSubTab } from './admin/SettingsView';
 import { CategoriesView } from './admin/CategoriesView';
 import { ProductsView } from './admin/ProductsView';
+import { PaymentMethodsView } from './admin/PaymentMethodsView';
+import { ShippingView } from './admin/ShippingView';
 
 type AdminTabId =
   | 'overview'
@@ -40,6 +42,7 @@ type AdminTabId =
   | 'orders'
   | 'notifications'
   | 'shipping'
+  | 'payments'
   | 'staff'
   | 'reports'
   | 'reviews'
@@ -62,7 +65,8 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'inventory', label: 'المخزون', icon: Boxes, stage: 7 },
   { id: 'orders', label: 'الأوردرات', icon: ShoppingBag, stage: 7 },
   { id: 'notifications', label: 'الإشعارات', icon: Bell, stage: 7 },
-  { id: 'shipping', label: 'الشحن', icon: Truck, stage: 7 },
+  { id: 'shipping', label: 'المحافظات والشحن', icon: Truck },
+  { id: 'payments', label: 'بوابات الدفع', icon: CreditCard },
   { id: 'staff', label: 'الموظفين', icon: Users, stage: 7 },
   { id: 'reports', label: 'التقارير والأرباح', icon: BarChart3, stage: 7 },
   { id: 'reviews', label: 'التقييمات', icon: Star, stage: 7 },
@@ -126,12 +130,6 @@ export default function AdminPanel({
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
 
-  const handleGoPassword = () => {
-    setSettingsSubTab('security');
-    setActiveTab('settings');
-    setMobileNavOpen(false);
-  };
-
   return (
     <div className="min-h-screen bg-[#F4F2EE] text-[#14162B]" dir="rtl">
       {mobileNavOpen && (
@@ -176,7 +174,7 @@ export default function AdminPanel({
             const locked =
               session.actor_type === 'staff' &&
               item.id !== 'overview' &&
-              !session.permissions?.[item.id];
+              !(item.id === 'payments' ? session.permissions?.settings : session.permissions?.[item.id]);
             return (
               <button
                 key={item.id}
@@ -252,23 +250,6 @@ export default function AdminPanel({
         </header>
 
         <main className="flex-1 p-4 sm:p-6">
-          {session.is_default_password && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-amber-950">
-              <div className="flex items-center gap-2.5 text-sm font-bold">
-                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
-                <span>
-                  تنبيه: ما زلت تستخدم كلمة السر الافتراضية (5555). يُنصح بتغييرها الآن من الإعدادات.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleGoPassword}
-                className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 cursor-pointer whitespace-nowrap"
-              >
-                تغيير كلمة السر الآن
-              </button>
-            </div>
-          )}
 
           {activeTab === 'overview' && (
             <div className="space-y-6">
@@ -319,6 +300,22 @@ export default function AdminPanel({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setActiveTab('payments')}
+                  className="inline-flex items-center gap-2 rounded-xl border border-black/15 bg-white px-5 py-3 text-sm font-bold text-[#14162B] cursor-pointer"
+                >
+                  <CreditCard className="h-4 w-4 text-[#FF5A4E]" />
+                  <span>بوابات الدفع</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('shipping')}
+                  className="inline-flex items-center gap-2 rounded-xl border border-black/15 bg-white px-5 py-3 text-sm font-bold text-[#14162B] cursor-pointer"
+                >
+                  <Truck className="h-4 w-4 text-[#14162B]" />
+                  <span>المحافظات والشحن</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setSettingsSubTab('identity');
                     setActiveTab('settings');
@@ -351,6 +348,26 @@ export default function AdminPanel({
             />
           )}
 
+          {activeTab === 'shipping' && (
+            <ShippingView
+              session={session}
+              storeSettings={storeSettings}
+              onSettingsUpdated={(updated) => onSettingsUpdated(updated)}
+              onCatalogChanged={onCatalogChanged}
+              onToast={onToast}
+              onSessionExpired={onSessionExpired}
+            />
+          )}
+
+          {activeTab === 'payments' && (
+            <PaymentMethodsView
+              session={session}
+              onCatalogChanged={onCatalogChanged}
+              onToast={onToast}
+              onSessionExpired={onSessionExpired}
+            />
+          )}
+
           {activeTab === 'settings' && (
             <SettingsView
               session={session}
@@ -364,6 +381,8 @@ export default function AdminPanel({
           {activeTab !== 'overview' &&
             activeTab !== 'products' &&
             activeTab !== 'categories' &&
+            activeTab !== 'shipping' &&
+            activeTab !== 'payments' &&
             activeTab !== 'settings' && (
               <div className="rounded-2xl border border-black/8 bg-white p-8 text-center">
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F4F2EE] text-[#14162B]">

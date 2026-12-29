@@ -225,3 +225,50 @@ export interface ToastMessage {
   type: 'success' | 'error' | 'info';
   text: string;
 }
+
+export interface CartItem {
+  product_id: string;
+  variant_id: string;
+  product_code: string;
+  product_name: string;
+  category_name: string | null;
+  size: string;
+  color: string;
+  color_hex: string;
+  unit_price: number;
+  max_stock: number;
+  quantity: number;
+  image_url: string;
+}
+
+export interface CreatedOrderItemSummary {
+  product_name: string;
+  product_code: string;
+  size: string;
+  color: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+}
+
+export interface CreatedOrderResult {
+  already_exists: boolean;
+  order_id: string;
+  order_number: string;
+  customer_name: string;
+  customer_phone: string;
+  governorate_name: string;
+  address: string;
+  notes?: string;
+  payment_method_code: string;
+  payment_method_name: string;
+  payment_instructions: string;
+  discount_code: string | null;
+  discount_percent: number;
+  subtotal: number;
+  discount_amount: number;
+  shipping_fee: number;
+  total: number;
+  items: CreatedOrderItemSummary[];
+  created_at: string;
+}

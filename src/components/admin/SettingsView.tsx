@@ -16,7 +16,6 @@ import {
   SlidersHorizontal,
   ArrowUp,
   ArrowDown,
-  AlertTriangle,
 } from 'lucide-react';
 import type {
   AdminSession,
@@ -1095,12 +1094,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </p>
             ) : (
               <form onSubmit={handleChangePassword} className="space-y-4">
-                {settings.is_default_password && (
-                  <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-900">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                    <span>ما زلت تستخدم كلمة السر الافتراضية (5555). يُرجى تغييرها فوراً.</span>
-                  </div>
-                )}
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold">كلمة السر الحالية</label>
                   <input

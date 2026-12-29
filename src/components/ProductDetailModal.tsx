@@ -8,8 +8,9 @@ import {
   ShoppingCart,
   Check,
   MessageSquarePlus,
+  Zap,
 } from 'lucide-react';
-import type { ProductDetail, ProductReview } from '../types/store';
+import type { CartItem, ProductDetail, ProductReview } from '../types/store';
 import { callRpc } from '../lib/supabase';
 import { extractErrorMessage, formatEGP, safeUrl } from '../lib/format';
 import { getProductVisual } from '../lib/trendyAssets';
@@ -18,7 +19,7 @@ interface ProductDetailModalProps {
   productId: string | null;
   onClose: () => void;
   onOpenSizeGuide: () => void;
-  onAddToCartFeedback: (label: string) => void;
+  onAddToCart: (item: Omit<CartItem, 'quantity'>, openDrawer?: boolean) => void;
   onToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
 
@@ -26,7 +27,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   productId,
   onClose,
   onOpenSizeGuide,
-  onAddToCartFeedback,
+  onAddToCart,
   onToast,
 }) => {
   const [loading, setLoading] = useState(true);
@@ -328,19 +329,60 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     : 'اختر المقاس واللون لمعرفة المتاح'}
                 </div>
 
-                <button
-                  type="button"
-                  disabled={!activeVariant || activeVariant.stock <= 0}
-                  onClick={() =>
-                    onAddToCartFeedback(
-                      `${product.name} (${selectedSize} / ${selectedColor})`,
-                    )
-                  }
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--mw-accent)] px-6 py-3.5 text-sm font-bold text-white shadow-md hover:opacity-95 disabled:opacity-45 cursor-pointer"
-                >
-                  <ShoppingCart className="h-4.5 w-4.5" />
-                  <span>أضف للسلة</span>
-                </button>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={!activeVariant || !activeVariant.id || activeVariant.stock <= 0}
+                    onClick={() => {
+                      if (!activeVariant?.id) return;
+                      onAddToCart({
+                        product_id: product.id,
+                        variant_id: activeVariant.id,
+                        product_code: product.code,
+                        product_name: product.name,
+                        category_name: product.category_name,
+                        size: activeVariant.size,
+                        color: activeVariant.color,
+                        color_hex: activeVariant.color_hex || '#14162B',
+                        unit_price: Number(product.price_after),
+                        max_stock: Number(activeVariant.stock),
+                        image_url: product.primary_thumb_url || product.primary_image_url || '',
+                      });
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-black/15 bg-[#FAF8F5] px-4 py-3.5 text-sm font-bold text-[#14162B] hover:bg-[#14162B] hover:text-white disabled:opacity-45 cursor-pointer"
+                  >
+                    <ShoppingCart className="h-4.5 w-4.5" />
+                    <span>أضف للسلة</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!activeVariant || !activeVariant.id || activeVariant.stock <= 0}
+                    onClick={() => {
+                      if (!activeVariant?.id) return;
+                      onAddToCart(
+                        {
+                          product_id: product.id,
+                          variant_id: activeVariant.id,
+                          product_code: product.code,
+                          product_name: product.name,
+                          category_name: product.category_name,
+                          size: activeVariant.size,
+                          color: activeVariant.color,
+                          color_hex: activeVariant.color_hex || '#14162B',
+                          unit_price: Number(product.price_after),
+                          max_stock: Number(activeVariant.stock),
+                          image_url: product.primary_thumb_url || product.primary_image_url || '',
+                        },
+                        true,
+                      );
+                      onClose();
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--mw-accent)] px-4 py-3.5 text-sm font-bold text-white shadow-md hover:opacity-95 disabled:opacity-45 cursor-pointer"
+                  >
+                    <Zap className="h-4.5 w-4.5" />
+                    <span>اشتر الآن</span>
+                  </button>
+                </div>
 
                 {/* Description lines */}
                 {product.description && (

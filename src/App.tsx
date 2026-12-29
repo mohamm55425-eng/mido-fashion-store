@@ -13,7 +13,9 @@ import {
 } from 'lucide-react';
 import type {
   AdminSession,
+  CartItem,
   ProductCardItem,
+  ProductDetail,
   StoreBootstrap,
   StoreSettings,
   ToastMessage,
@@ -33,10 +35,24 @@ import { AdminLoginModal } from './components/AdminLoginModal';
 import { CategoriesCarousel } from './components/CategoriesCarousel';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { CartDrawer } from './components/CartDrawer';
 import { ReviewsSection } from './components/ReviewsSection';
 import { ToastStack } from './components/Toast';
 
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
+const CART_STORAGE_KEY = 'mw_cart_v1';
+
+function readStoredCart(): CartItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function App() {
   const [bootstrap, setBootstrap] = useState<StoreBootstrap | null>(null);
@@ -54,8 +70,9 @@ export default function App() {
   const [hasMore, setHasMore] = useState(false);
   const [totalMatching, setTotalMatching] = useState(0);
 
-  // Simple cart count feedback (full checkout & WhatsApp invoice in Stage 5)
-  const [cartCount, setCartCount] = useState(0);
+  // Real localStorage-persisted cart
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => readStoredCart());
+  const [cartOpen, setCartOpen] = useState(false);
 
   // Hero banner slide index
   const [slideIdx, setSlideIdx] = useState(0);
@@ -84,6 +101,15 @@ export default function App() {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  // Persist cart in localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [cartItems]);
 
   // Debounce search input
   useEffect(() => {
@@ -229,13 +255,84 @@ export default function App() {
     loadStore(true);
   }, [loadStore]);
 
-  const handleQuickAdd = useCallback(
-    (product: ProductCardItem) => {
-      setCartCount((c) => c + 1);
-      pushToast('success', `تمت إضافة "${product.name}" (اختر المقاس واللون من صفحة المنتج).`);
+  const handleAddToCart = useCallback(
+    (incoming: Omit<CartItem, 'quantity'>, openDrawer = false) => {
+      let capped = false;
+      setCartItems((prev) => {
+        const idx = prev.findIndex((i) => i.variant_id === incoming.variant_id);
+        if (idx >= 0) {
+          const existing = prev[idx];
+          const nextQty = Math.min(incoming.max_stock, existing.quantity + 1);
+          if (nextQty === existing.quantity) {
+            capped = true;
+            return prev;
+          }
+          const copy = [...prev];
+          copy[idx] = { ...existing, quantity: nextQty, max_stock: incoming.max_stock, unit_price: incoming.unit_price };
+          return copy;
+        }
+        return [...prev, { ...incoming, quantity: 1 }];
+      });
+      if (capped) {
+        pushToast('info', `وصلت للحد الأقصى المتاح في المخزون (${incoming.max_stock}).`);
+      } else {
+        pushToast('success', `تمت إضافة "${incoming.product_name}" (${incoming.size} / ${incoming.color}) للسلة.`);
+      }
+      if (openDrawer) setCartOpen(true);
     },
     [pushToast],
   );
+
+  const handleUpdateCartQty = useCallback((variantId: string, nextQty: number) => {
+    if (nextQty <= 0) {
+      setCartItems((prev) => prev.filter((i) => i.variant_id !== variantId));
+      return;
+    }
+    setCartItems((prev) =>
+      prev.map((i) =>
+        i.variant_id === variantId
+          ? { ...i, quantity: Math.min(i.max_stock, nextQty) }
+          : i,
+      ),
+    );
+  }, []);
+
+  const handleRemoveCartItem = useCallback((variantId: string) => {
+    setCartItems((prev) => prev.filter((i) => i.variant_id !== variantId));
+  }, []);
+
+  const handleQuickAdd = useCallback(
+    async (product: ProductCardItem) => {
+      try {
+        const detail = await callRpc<ProductDetail | null>('get_product_detail', {
+          p_product_id: product.id,
+        });
+        const firstAvail = detail?.variants?.find((v) => v.id && v.stock > 0);
+        if (!detail || !firstAvail?.id) {
+          setActiveProductId(product.id);
+          return;
+        }
+        handleAddToCart({
+          product_id: detail.id,
+          variant_id: firstAvail.id,
+          product_code: detail.code,
+          product_name: detail.name,
+          category_name: detail.category_name,
+          size: firstAvail.size,
+          color: firstAvail.color,
+          color_hex: firstAvail.color_hex || '#14162B',
+          unit_price: Number(detail.price_after),
+          max_stock: Number(firstAvail.stock),
+          image_url: detail.primary_thumb_url || detail.primary_image_url || '',
+        });
+      } catch (err) {
+        pushToast('error', extractErrorMessage(err));
+      }
+    },
+    [handleAddToCart, pushToast],
+  );
+
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   // Loading state
   if (loading && !bootstrap) {
@@ -268,7 +365,7 @@ export default function App() {
     );
   }
 
-  const { settings, categories, total_products, payment_methods } = bootstrap;
+  const { settings, categories, total_products, payment_methods, governorates } = bootstrap;
   const activeSlides = (settings.banner_slides ?? []).filter((s) => s.is_active !== false);
   const safeSlideIdx = activeSlides.length > 0 ? slideIdx % activeSlides.length : 0;
   const currentSlide = activeSlides[safeSlideIdx];
@@ -351,23 +448,23 @@ export default function App() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            {adminSession ? (
+            {adminSession && (
               <button
                 type="button"
                 onClick={() => setShowAdmin(true)}
-                className="whitespace-nowrap rounded-xl bg-[var(--mw-primary)] px-4 py-2 text-xs font-bold text-white cursor-pointer sm:text-sm"
+                className="whitespace-nowrap rounded-xl bg-[var(--mw-primary)] px-3.5 py-2 text-xs font-bold text-white cursor-pointer sm:text-sm"
               >
                 لوحة التحكم
               </button>
-            ) : (
-              <a
-                href="#products"
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--mw-accent)] px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-95 sm:text-sm"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                <span>{cartCount > 0 ? `السلة (${cartCount})` : 'تسوق الآن'}</span>
-              </a>
             )}
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--mw-accent)] px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-95 cursor-pointer sm:text-sm"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              <span className="tabular-nums">{cartCount > 0 ? `السلة (${cartCount})` : 'السلة'}</span>
+            </button>
           </div>
         </div>
       </header>
@@ -680,9 +777,23 @@ export default function App() {
         productId={activeProductId}
         onClose={() => setActiveProductId(null)}
         onOpenSizeGuide={() => setSizeGuideOpen(true)}
-        onAddToCartFeedback={(label) => {
-          setCartCount((c) => c + 1);
-          pushToast('success', `تمت إضافة "${label}" للسلة.`);
+        onAddToCart={handleAddToCart}
+        onToast={pushToast}
+      />
+
+      {/* Real Cart & Checkout Drawer */}
+      <CartDrawer
+        open={cartOpen}
+        items={cartItems}
+        governorates={governorates}
+        paymentMethods={payment_methods}
+        settings={settings}
+        onClose={() => setCartOpen(false)}
+        onUpdateQty={handleUpdateCartQty}
+        onRemoveItem={handleRemoveCartItem}
+        onOrderCreated={() => {
+          setCartItems([]);
+          loadStore(true);
         }}
         onToast={pushToast}
       />
