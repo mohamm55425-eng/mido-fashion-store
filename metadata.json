@@ -1,0 +1,6 @@
+{
+  "name": "ميدو للملابس – Mido Wear",
+  "description": "متجر ميدو للملابس — تشكيلة شبابية عصرية من الملابس والأحذية والإكسسوارات بجودة عالية وشحن لجميع محافظات مصر.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

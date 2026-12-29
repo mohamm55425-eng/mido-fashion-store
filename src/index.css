@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --mw-primary: #14162B;
+  --mw-accent: #FF5A4E;
+  --mw-offer: #FFC83D;
+  --mw-bg: #F7F5F2;
+  --mw-surface: #FFFFFF;
+  --mw-text: #14162B;
+  --mw-muted: #5C6178;
+  --mw-border: rgba(20, 22, 43, 0.09);
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: "Cairo", "Tajawal", system-ui, -apple-system, sans-serif;
+  background-color: var(--mw-bg);
+  color: var(--mw-text);
+}
+
+body {
+  background-color: var(--mw-bg);
+  color: var(--mw-text);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.mw-logo-frame {
+  background: radial-gradient(circle at 50% 40%, #24211c 0%, #09090b 75%);
+  box-shadow:
+    0 6px 18px rgba(20, 22, 43, 0.22),
+    inset 0 0 0 1.5px rgba(212, 175, 55, 0.65);
+}
+
+.mw-card-shadow {
+  box-shadow: 0 4px 20px rgba(20, 22, 43, 0.06);
+}
+
+.mw-no-select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
