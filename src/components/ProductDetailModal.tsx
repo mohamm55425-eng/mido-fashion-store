@@ -177,8 +177,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <Loader2 className="h-8 w-8 animate-spin text-[#14162B]" />
           </div>
         ) : (
-          <div className="p-5 sm:p-8">
-            <div className="grid gap-6 md:grid-cols-2">
+          <div className="p-4 sm:p-6 lg:p-8">
+            <div className="grid gap-5 md:grid-cols-2 lg:gap-8">
               {/* Gallery */}
               <div className="space-y-3">
                 <div className="aspect-[4/4] overflow-hidden rounded-2xl bg-[#F3EFEA]">
@@ -241,12 +241,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
                 <h2 className="text-2xl font-extrabold leading-tight">{product.name}</h2>
 
-                <div className="flex items-center gap-3 tabular-nums">
-                  <span className="text-2xl font-extrabold text-[var(--mw-accent)]">
+                <div className="flex flex-wrap items-baseline gap-3 tabular-nums">
+                  <span className="text-xl font-extrabold text-emerald-700 sm:text-2xl">
                     {formatEGP(product.price_after)}
                   </span>
                   {product.price_before && product.price_before > product.price_after && (
-                    <span className="text-base font-semibold text-[#8A8FA3] line-through">
+                    <span className="text-sm font-semibold text-black line-through sm:text-base">
                       {formatEGP(product.price_before)}
                     </span>
                   )}
@@ -329,7 +329,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     : 'اختر المقاس واللون لمعرفة المتاح'}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:gap-2.5">
                   <button
                     type="button"
                     disabled={!activeVariant || !activeVariant.id || activeVariant.stock <= 0}

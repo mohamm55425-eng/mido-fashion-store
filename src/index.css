@@ -16,12 +16,15 @@ html {
   font-family: "Cairo", "Tajawal", system-ui, -apple-system, sans-serif;
   background-color: var(--mw-bg);
   color: var(--mw-text);
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
   background-color: var(--mw-bg);
   color: var(--mw-text);
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

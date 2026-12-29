@@ -73,8 +73,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </button>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#5C6178]">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-3.5 lg:p-4">
+        <div className="mb-1 flex items-center justify-between gap-2 text-[10.5px] font-semibold text-[#5C6178] sm:text-[11px]">
           <span className="truncate">{product.category_name || 'أزياء شبابية'}</span>
           {product.review_count > 0 ? (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[#14162B] tabular-nums">
@@ -89,30 +89,30 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <button
           type="button"
           onClick={() => onOpenDetail(product.id)}
-          className="line-clamp-2 min-h-[2.6rem] text-right text-sm font-extrabold leading-snug text-[var(--mw-primary)] hover:text-[var(--mw-accent)] cursor-pointer sm:text-[15px]"
+          className="line-clamp-2 min-h-[2.45rem] text-right text-xs font-extrabold leading-snug text-[var(--mw-primary)] hover:text-[var(--mw-accent)] cursor-pointer sm:min-h-[2.6rem] sm:text-sm lg:text-[15px]"
         >
           {product.name}
         </button>
 
-        {/* Price baseline */}
-        <div className="mt-2 flex flex-wrap items-baseline gap-2 tabular-nums">
-          <span className="text-base font-extrabold text-[var(--mw-primary)] sm:text-lg">
+        {/* Price baseline: after-discount green, before-discount black strikethrough */}
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
+          <span className="text-sm font-extrabold text-emerald-700 sm:text-base lg:text-lg">
             {formatEGP(product.price_after)}
           </span>
           {hasDiscount && (
-            <span className="text-xs font-semibold text-[#8A8FA3] line-through">
+            <span className="text-[11px] font-semibold text-black line-through sm:text-xs">
               {formatEGP(product.price_before)}
             </span>
           )}
         </div>
 
-        {/* Action buttons (بدون ياء: أضف للسلة / اشتر الآن) */}
-        <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
+        {/* Action buttons */}
+        <div className="mt-auto grid grid-cols-1 gap-1.5 pt-3 min-[380px]:grid-cols-2 sm:gap-2">
           <button
             type="button"
             disabled={product.total_stock <= 0}
             onClick={() => onQuickAdd(product)}
-            className="flex items-center justify-center gap-1 rounded-xl border border-black/12 bg-[#FAF8F5] px-2 py-2.5 text-[11px] font-bold text-[var(--mw-primary)] transition-colors hover:bg-[var(--mw-primary)] hover:text-white disabled:opacity-45 cursor-pointer whitespace-nowrap sm:text-xs"
+            className="flex items-center justify-center gap-1 rounded-xl border border-black/12 bg-[#FAF8F5] px-1.5 py-2 text-[10.5px] font-bold text-[var(--mw-primary)] transition-colors hover:bg-[var(--mw-primary)] hover:text-white disabled:opacity-45 cursor-pointer whitespace-nowrap sm:px-2 sm:py-2.5 sm:text-xs"
           >
             <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
             <span>أضف للسلة</span>
@@ -121,7 +121,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             disabled={product.total_stock <= 0}
             onClick={() => onOpenDetail(product.id)}
-            className="flex items-center justify-center gap-1 rounded-xl bg-[var(--mw-accent)] px-2 py-2.5 text-[11px] font-bold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-45 cursor-pointer whitespace-nowrap sm:text-xs"
+            className="flex items-center justify-center gap-1 rounded-xl bg-[var(--mw-accent)] px-1.5 py-2 text-[10.5px] font-bold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-45 cursor-pointer whitespace-nowrap sm:px-2 sm:py-2.5 sm:text-xs"
           >
             <Zap className="h-3.5 w-3.5 shrink-0" />
             <span>اشتر الآن</span>

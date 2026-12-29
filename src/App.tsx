@@ -37,6 +37,7 @@ import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { CartDrawer } from './components/CartDrawer';
 import { ReviewsSection } from './components/ReviewsSection';
+import { PWAInstallPrompt } from './components/PWAInstallPrompt';
 import { ToastStack } from './components/Toast';
 
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
@@ -401,10 +402,13 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--mw-bg)] text-[var(--mw-text)]">
+    <div className="min-h-screen w-full overflow-x-clip bg-[var(--mw-bg)] text-[var(--mw-text)]">
+      {/* Always-visible PWA Install Bar & Mobile Install Gate */}
+      <PWAInstallPrompt logoUrl={settings.logo_url} storeName={settings.store_name} />
+
       {/* Slim Top Promo Bar */}
       {settings.free_shipping_threshold && (
-        <div className="bg-[var(--mw-primary)] px-4 py-1.5 text-center text-xs font-bold text-white">
+        <div className="bg-[var(--mw-primary)] px-3 py-1.5 text-center text-[11px] font-bold text-white sm:px-4 sm:text-xs">
           <span className="text-[var(--mw-offer)]">شحن مجاني</span> للطلبات فوق{' '}
           <span className="tabular-nums">{settings.free_shipping_threshold}</span> ج.م لجميع محافظات مصر
         </div>
@@ -412,15 +416,15 @@ export default function App() {
 
       {/* Sticky Light Header */}
       <header className="sticky top-0 z-30 border-b border-black/8 bg-[var(--mw-surface)]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandLogo
               logoUrl={settings.logo_url}
               storeName={settings.store_name}
               size="md"
               onLongPress={handleOpenSecretEntry}
             />
-            <span className="truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[var(--mw-primary)] sm:text-lg">
+            <span className="truncate whitespace-nowrap text-sm font-extrabold tracking-tight text-[var(--mw-primary)] sm:text-lg">
               {settings.store_name}
             </span>
           </div>
@@ -471,9 +475,9 @@ export default function App() {
 
       <main>
         {/* 1. Vibrant Streetwear Photo Hero Banner */}
-        <section id="hero" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6">
+        <section id="hero" className="mx-auto max-w-7xl px-3 pt-3 sm:px-6 sm:pt-6 lg:px-8">
           {currentSlide && (
-            <div className="relative overflow-hidden rounded-[2rem] bg-[#14162B] text-white shadow-[0_20px_50px_rgba(20,22,43,0.22)]">
+            <div className="relative overflow-hidden rounded-3xl bg-[#14162B] text-white shadow-[0_20px_50px_rgba(20,22,43,0.22)] sm:rounded-[2rem]">
               <img
                 src={currentSlideImage}
                 alt={currentSlide.title}
@@ -483,15 +487,15 @@ export default function App() {
               {/* Measured RTL editorial scrim for crisp readability */}
               <div className="absolute inset-0 bg-gradient-to-l from-[#0F1123]/92 via-[#0F1123]/55 to-transparent" />
 
-              <div className="relative flex min-h-[360px] flex-col items-start justify-center gap-4 px-6 py-12 sm:min-h-[440px] sm:px-14 lg:min-h-[490px]">
+              <div className="relative flex min-h-[300px] flex-col items-start justify-center gap-3 px-5 py-10 sm:min-h-[420px] sm:gap-4 sm:px-12 sm:py-12 lg:min-h-[490px] lg:px-16">
                 <span className="text-xs font-extrabold tracking-wide text-[var(--mw-offer)] sm:text-sm">
                   {settings.store_tagline}
                 </span>
-                <h1 className="max-w-xl text-balance text-3xl font-extrabold leading-[1.2] sm:text-5xl lg:text-[54px]">
+                <h1 className="max-w-xl text-balance text-2xl font-extrabold leading-[1.25] sm:text-4xl lg:text-5xl xl:text-[54px]">
                   {currentSlide.title}
                 </h1>
                 {currentSlide.subtitle && (
-                  <p className="max-w-md text-sm font-medium leading-relaxed text-white/90 sm:text-lg">
+                  <p className="max-w-md text-xs font-medium leading-relaxed text-white/90 sm:text-base lg:text-lg">
                     {currentSlide.subtitle}
                   </p>
                 )}
@@ -565,20 +569,20 @@ export default function App() {
           }}
         />
 
-        {/* 3. Live Products Grid (4 desktop / 2 mobile) */}
-        <section id="products" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-          <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        {/* 3. Live Products Grid (4 desktop / 3 tablet / 2 mobile) */}
+        <section id="products" className="mx-auto max-w-7xl px-3 py-8 sm:px-6 sm:py-10 lg:px-8">
+          <div className="mb-5 flex flex-col gap-3 sm:mb-6 md:flex-row md:items-end md:justify-between md:gap-4">
             <div>
-              <h2 className="text-2xl font-extrabold text-[var(--mw-primary)] sm:text-3xl">
+              <h2 className="text-xl font-extrabold text-[var(--mw-primary)] sm:text-2xl lg:text-3xl">
                 {selectedCategoryName}
               </h2>
-              <p className="mt-1 text-sm text-[#5C6178] tabular-nums">
+              <p className="mt-1 text-xs text-[#5C6178] tabular-nums sm:text-sm">
                 {totalMatching} منتج متاح · اختيارات ترند شبابية
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative flex-1 sm:w-64 sm:flex-initial">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+              <div className="relative w-full sm:w-64">
                 <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6178]" />
                 <input
                   type="text"
@@ -595,7 +599,7 @@ export default function App() {
                   setPage(1);
                 }}
                 aria-label="ترتيب المنتجات"
-                className="rounded-xl border border-black/12 bg-white px-3.5 py-2.5 text-sm font-bold text-[var(--mw-primary)] outline-none focus:border-[var(--mw-primary)]"
+                className="w-full rounded-xl border border-black/12 bg-white px-3.5 py-2.5 text-sm font-bold text-[var(--mw-primary)] outline-none focus:border-[var(--mw-primary)] sm:w-auto"
               >
                 <option value="newest">الأحدث</option>
                 <option value="trending">الترند</option>
@@ -627,7 +631,7 @@ export default function App() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
                 {products.map((product) => (
                   <ProductCard
                     key={product.id}

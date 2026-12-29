@@ -586,9 +586,9 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                       {p.category_name || 'بدون قسم'}
                     </td>
                     <td className="px-3 py-3 tabular-nums">
-                      <div className="font-extrabold text-[#14162B]">{formatEGP(p.price_after)}</div>
+                      <div className="font-extrabold text-emerald-700">{formatEGP(p.price_after)}</div>
                       {p.price_before && (
-                        <div className="text-[11px] text-[#8A8FA3] line-through">{formatEGP(p.price_before)}</div>
+                        <div className="text-[11px] font-semibold text-black line-through">{formatEGP(p.price_before)}</div>
                       )}
                     </td>
                     <td className="px-3 py-3 text-xs font-semibold text-[#5C6178] tabular-nums">

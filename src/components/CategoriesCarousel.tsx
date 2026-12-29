@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Category } from '../types/store';
 import { getCategoryVisual } from '../lib/trendyAssets';
@@ -39,12 +39,21 @@ export const CategoriesCarousel: React.FC<CategoriesCarouselProps> = ({
   );
 
   const [activeIdx, setActiveIdx] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280,
+  );
   const dragRef = useRef<{ active: boolean; startX: number; deltaX: number; moved: boolean }>({
     active: false,
     startX: 0,
     deltaX: 0,
     moved: false,
   });
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const safeActive = items.length > 0 ? Math.min(activeIdx, items.length - 1) : 0;
 
@@ -93,8 +102,8 @@ export const CategoriesCarousel: React.FC<CategoriesCarouselProps> = ({
   if (items.length === 0) return null;
 
   return (
-    <section id="categories" className="mx-auto max-w-7xl overflow-x-clip px-4 py-10 sm:px-6">
-      <div className="mb-6 flex items-end justify-between gap-4">
+    <section id="categories" className="mx-auto max-w-7xl overflow-x-clip px-3 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <div className="mb-5 flex items-end justify-between gap-3 sm:mb-6 sm:gap-4">
         <div>
           <h2 className="text-2xl font-extrabold text-[var(--mw-primary)] sm:text-3xl">
             تصفح الأقسام
@@ -130,7 +139,7 @@ export const CategoriesCarousel: React.FC<CategoriesCarouselProps> = ({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ touchAction: 'pan-y' }}
-        className="relative mx-auto flex h-[300px] w-full max-w-5xl select-none items-center justify-center sm:h-[340px]"
+        className="relative mx-auto flex h-[250px] w-full max-w-5xl select-none items-center justify-center sm:h-[310px] lg:h-[340px]"
       >
         {items.map((item, idx) => {
           const total = items.length;
@@ -144,9 +153,11 @@ export const CategoriesCarousel: React.FC<CategoriesCarouselProps> = ({
           const isFront = offset === 0;
           const visual = getCategoryVisual(item.slug, item.image_url);
 
-          const translateX = offset * (abs === 1 ? -175 : -295);
+          const step1 = viewportWidth < 480 ? 96 : viewportWidth < 768 ? 140 : 180;
+          const step2 = viewportWidth < 480 ? 155 : viewportWidth < 768 ? 230 : 300;
+          const translateX = offset * (abs === 1 ? -step1 : -step2);
           const scale = isFront ? 1 : abs === 1 ? 0.84 : 0.7;
-          const opacity = isFront ? 1 : abs === 1 ? 0.86 : 0.52;
+          const opacity = isFront ? 1 : abs === 1 ? 0.86 : 0.5;
           const zIndex = 30 - abs * 10;
 
           return (
@@ -159,7 +170,7 @@ export const CategoriesCarousel: React.FC<CategoriesCarouselProps> = ({
                 opacity,
                 zIndex,
               }}
-              className={`group absolute h-[270px] w-[220px] overflow-hidden rounded-3xl bg-[#14162B] text-right shadow-[0_18px_42px_rgba(20,22,43,0.22)] transition-all duration-300 ease-out cursor-pointer sm:h-[310px] sm:w-[270px] ${
+              className={`group absolute h-[230px] w-[180px] overflow-hidden rounded-3xl bg-[#14162B] text-right shadow-[0_18px_42px_rgba(20,22,43,0.22)] transition-all duration-300 ease-out cursor-pointer sm:h-[280px] sm:w-[235px] lg:h-[310px] lg:w-[270px] ${
                 isSelected
                   ? 'ring-4 ring-[var(--mw-accent)] ring-offset-2 ring-offset-[var(--mw-bg)]'
                   : isFront
